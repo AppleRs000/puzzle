@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#fff4d6">
+<title>タングラム</title>
+<style>
+:root{--bg:#fff4d6;--ink:#3d405b;--red:#ef476f;--sun:#ffd166;--mint:#06d6a0;--sky:#118ab2;--violet:#9b5de5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit}
+#app{position:fixed;inset:0;height:100dvh}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.screen.active{display:flex}
+
+/* ---------- menu ---------- */
+#screen-menu,#screen-stages{overflow-y:auto;align-items:center;padding-left:16px;padding-right:16px;
+  background:radial-gradient(circle at 20% 0%,#ffe9a8 0,transparent 45%),radial-gradient(circle at 100% 100%,#d9f5ee 0,transparent 40%),var(--bg)}
+.wrap{width:100%;max-width:560px;padding:18px 0 28px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.logo{width:150px;height:150px;filter:drop-shadow(0 6px 6px rgba(60,50,80,.2))}
+h1{margin:0;font-size:38px;letter-spacing:.06em;font-weight:900}
+.sub{margin:0;font-size:15px;opacity:.8;text-align:center}
+.lv{width:100%;display:flex;align-items:center;gap:12px;border:0;border-radius:22px;padding:14px 18px;color:#fff;cursor:pointer;
+  box-shadow:0 5px 0 rgba(0,0,0,.18);text-align:left}
+.lv:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.lv .nm{font-size:22px;font-weight:900}
+.lv .ds{font-size:13px;opacity:.95}
+.lv .st{margin-left:auto;font-size:15px;font-weight:800;white-space:nowrap}
+.lv .tx{display:flex;flex-direction:column;gap:2px}
+.howto{width:100%;background:#fff;border-radius:18px;padding:12px 16px;font-size:14px;line-height:1.7;box-shadow:0 3px 10px rgba(60,50,80,.08)}
+.howto b{color:var(--red)}
+.topbar{width:100%;max-width:560px;display:flex;align-items:center;gap:10px;padding-top:12px}
+.topbar h2{margin:0;font-size:22px;flex:1;text-align:center;padding-right:78px}
+.pill{border:0;background:#fff;border-radius:999px;padding:9px 16px;font-weight:800;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12);cursor:pointer}
+.pill:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.grid{width:100%;max-width:560px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:10px 0 28px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,1fr)}}
+.stage{background:#fff;border:0;border-radius:20px;padding:10px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  box-shadow:0 5px 0 rgba(0,0,0,.12);cursor:pointer}
+.stage:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.stage svg{width:100%;height:96px}
+.stage .no{font-weight:900;font-size:17px}
+.stage .stars{font-size:20px;letter-spacing:2px;color:#ffb703}
+.stage .stars .off{color:#d9d4c5}
+
+/* ---------- play ---------- */
+#screen-play{background:linear-gradient(#fff4d6,#ffe9b8)}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px 4px;min-height:52px}
+header h2{margin:0;flex:1;text-align:center;font-size:19px}
+header .pill{min-width:44px;padding:8px 12px}
+#infoRow{display:flex;align-items:center;gap:8px;padding:0 10px 6px}
+#info{flex:1;background:rgba(255,255,255,.75);border-radius:14px;padding:6px 10px;font-size:13px;line-height:1.45;text-align:center;min-height:34px;
+  display:flex;align-items:center;justify-content:center}
+#info ruby rt{font-size:.55em}
+#remain{background:#fff;border-radius:14px;padding:6px 10px;font-size:13px;font-weight:800;white-space:nowrap;min-height:34px;display:flex;align-items:center}
+#board{position:relative;flex:1;min-height:0;touch-action:none}
+#svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#toolbar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:6px 8px 10px}
+#toolbar.free{grid-template-columns:repeat(4,1fr)}
+#toolbar.free #btnHint{display:none}
+#toolbar button{border:0;border-radius:16px;background:#fff;padding:7px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;
+  font-size:11px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.14);cursor:pointer;min-height:54px}
+#toolbar button span{font-size:22px;line-height:1.1}
+#toolbar button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.14)}
+#toolbar button:disabled{opacity:.38;box-shadow:none;transform:none}
+#toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);background:rgba(61,64,91,.92);color:#fff;border-radius:999px;
+  padding:9px 18px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap;z-index:5}
+#toast.show{opacity:1}
+
+.piece{stroke:#fff;stroke-width:2.5;stroke-linejoin:round;cursor:grab;filter:drop-shadow(0 3px 3px rgba(60,50,80,.3))}
+.piece.drag{filter:drop-shadow(0 8px 8px rgba(60,50,80,.35));cursor:grabbing}
+.piece.sel{filter:drop-shadow(0 0 7px #ffb703) drop-shadow(0 3px 3px rgba(60,50,80,.3))}
+.piece.locked{filter:none;cursor:default;pointer-events:none}
+.piece.glow{animation:glow .7s ease-in-out infinite alternate}
+@keyframes glow{from{filter:drop-shadow(0 0 2px #fff)}to{filter:drop-shadow(0 0 14px #ffb703) drop-shadow(0 0 5px #ffb703)}}
+.hintpoly{fill:none;stroke:#ffb703;stroke-width:5;stroke-dasharray:10 6;stroke-linejoin:round;animation:blink .55s infinite alternate;pointer-events:none}
+@keyframes blink{from{opacity:.35}to{opacity:1}}
+.tgt{stroke-linejoin:round}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+/* ---------- clear overlay ---------- */
+#clear{position:absolute;inset:0;background:rgba(61,64,91,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+#clear[hidden]{display:none}
+#clear .card{background:#fff;border-radius:28px;padding:22px 20px 20px;width:100%;max-width:380px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);
+  animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rise{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+#clear h2{margin:2px 0 6px;font-size:32px;color:var(--red)}
+#stars{font-size:46px;letter-spacing:6px;color:#ffb703;min-height:56px}
+#stars i{font-style:normal;display:inline-block;transform:scale(0);animation:starin .5s cubic-bezier(.2,1.6,.4,1) forwards}
+#stars i.off{color:#e1dccb}
+@keyframes starin{to{transform:scale(1)}}
+#clearMsg{font-size:14px;line-height:1.6;margin:4px 0 10px}
+#clearFact{font-size:13px;line-height:1.6;background:#fff4d6;border-radius:14px;padding:8px 12px;margin:0 0 14px;text-align:left}
+#clear .btns{display:flex;flex-direction:column;gap:10px}
+#clear .btns button{border:0;border-radius:18px;padding:13px;font-weight:900;font-size:17px;color:#fff;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+#clear .btns button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+#btnNext{background:var(--red)}
+#btnAgain{background:var(--sky)}
+#btnList{background:#8d99ae}
+#confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:11}
+#confetti i{position:absolute;top:-24px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.piece.glow,.hintpoly{animation:none}#confetti{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- メニュー -->
+  <section id="screen-menu" class="screen active">
+    <div class="wrap">
+      <svg id="logo" class="logo" viewBox="0 0 10 10" aria-hidden="true"></svg>
+      <h1>タングラム</h1>
+      <p class="sub">7つのピースで いろんな かたちを つくろう！</p>
+      <div id="levelButtons" style="width:100%;display:flex;flex-direction:column;gap:12px"></div>
+      <button class="lv" id="btnFree" style="background:#8d99ae">
+        <div class="tx"><div class="nm">じゆうあそび</div><div class="ds">ピースを すきに ならべて あそぼう</div></div>
+      </button>
+      <div class="howto">
+        <b>あそびかた</b><br>
+        ① ピースを <b>ひっぱって</b> うごかそう<br>
+        ② ピースを <b>タップ</b> すると 45どずつ まわるよ<br>
+        ③ へいこうしへんけいは <b>はんてん</b> ボタンで うらがえせるよ<br>
+        ④ かげと ぴったり あうと <b>ピタッ</b> とくっつくよ
+      </div>
+    </div>
+  </section>
+
+  <!-- ステージ選択 -->
+  <section id="screen-stages" class="screen">
+    <div class="topbar">
+      <button class="pill" id="stagesBack">← もどる</button>
+      <h2 id="stagesTitle">やさしい</h2>
+    </div>
+    <div id="stageGrid" class="grid"></div>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section id="screen-play" class="screen">
+    <header>
+      <button class="pill" id="playBack" aria-label="もどる">←</button>
+      <h2 id="playTitle">やさしい 1/6</h2>
+      <button class="pill" id="btnSound" aria-label="おと">🔊</button>
+    </header>
+    <div id="infoRow">
+      <div id="info"></div>
+      <div id="remain"></div>
+    </div>
+    <div id="board">
+      <svg id="svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+        <g id="gBg"></g><g id="gTarget"></g><g id="gLocked"></g><g id="gHint"></g><g id="gLoose"></g>
+      </svg>
+      <div id="toast"></div>
+    </div>
+    <div id="toolbar">
+      <button id="btnL"><span>↺</span>ひだりまわし</button>
+      <button id="btnR"><span>↻</span>みぎまわし</button>
+      <button id="btnFlip"><span>⇋</span>はんてん</button>
+      <button id="btnHint"><span>💡</span>ヒント</button>
+      <button id="btnReset"><span>🔀</span>やりなおし</button>
+    </div>
+    <div id="clear" hidden>
+      <div class="card">
+        <div id="stars"></div>
+        <h2>できた！</h2>
+        <p id="clearMsg"></p>
+        <p id="clearFact"></p>
+        <div class="btns">
+          <button id="btnNext">つぎのもんだい</button>
+          <button id="btnAgain">もういちど</button>
+          <button id="btnList">ステージえらび</button>
+        </div>
+      </div>
+    </div>
+    <div id="confetti"></div>
+  </section>
+
+</div>
+<script>
+(function(){
+'use strict';
+
+// ==GEOM-START==
+const R2 = Math.SQRT2;
+const BASE = {
+  lg:[[0,0],[2,0],[0,2]],
+  md:[[0,0],[R2,0],[0,R2]],
+  sm:[[0,0],[1,0],[0,1]],
+  sq:[[0,0],[1,0],[1,1],[0,1]],
+  pa:[[0,0],[R2,0],[1.5*R2,R2/2],[R2/2,R2/2]]
+};
+function avg(v){let x=0,y=0;for(const p of v){x+=p[0];y+=p[1];}return [x/v.length,y/v.length];}
+const CBASE = {};
+for (const t in BASE){ const c=avg(BASE[t]); CBASE[t]=BASE[t].map(p=>[p[0]-c[0],p[1]-c[1]]); }
+// 重心を原点にした頂点（回転→反転は「反転してから回転」の順）
+function xform(t, rotDeg, flip){
+  const a=rotDeg*Math.PI/180, c=Math.cos(a), s=Math.sin(a);
+  return CBASE[t].map(function(q){ let x=q[0], y=q[1]; if(flip) x=-x; return [x*c-y*s, x*s+y*c]; });
+}
+function sameShape(A,B,tol){
+  if(A.length!==B.length) return false;
+  for(const p of A){
+    let ok=false;
+    for(const q of B){ if(Math.abs(p[0]-q[0])<tol && Math.abs(p[1]-q[1])<tol){ok=true;break;} }
+    if(!ok) return false;
+  }
+  return true;
+}
+function centered(v){const c=avg(v);return v.map(p=>[p[0]-c[0],p[1]-c[1]]);}
+function matches(t, rot, flip, targetV){ return sameShape(xform(t,rot,flip), centered(targetV), 0.06); }
+function findPose(t, targetV){
+  for(let f=0;f<(t==='pa'?2:1);f++) for(let k=0;k<8;k++){ if(matches(t,k*45,!!f,targetV)) return {rot:k*45,flip:!!f}; }
+  return null;
+}
+// ==GEOM-END==
+
+const PUZZLES = {"easy":[{"n":2,"pieces":[{"t":"lg","v":[[2.0,0.0],[2.0,2.0],[0.0,0.0]]},{"t":"sm","v":[[1.2929,1.2929],[2.0,2.0],[0.5858,2.0]]}]},{"n":2,"pieces":[{"t":"md","v":[[1.0,1.0],[0.0,2.0],[0.0,0.0]]},{"t":"sm","v":[[1.0,1.0],[1.7071,1.7071],[0.2929,1.7071]]}]},{"n":2,"pieces":[{"t":"sm","v":[[1.8284,1.4142],[2.8284,1.4142],[1.8284,2.4142]]},{"t":"lg","v":[[1.4142,0.0],[2.8284,1.4142],[0.0,1.4142]]}]},{"n":3,"pieces":[{"t":"sq","v":[[0.0,1.0],[1.0,1.0],[1.0,2.0],[0.0,2.0]]},{"t":"sm","v":[[1.0,1.0],[2.0,1.0],[1.0,2.0]]},{"t":"sm","v":[[2.0,1.0],[1.0,1.0],[2.0,0.0]]}]},{"n":3,"pieces":[{"t":"sm","v":[[1.8284,2.0],[2.8284,2.0],[1.8284,3.0]]},{"t":"lg","v":[[1.4142,0.5858],[2.8284,2.0],[0.0,2.0]]},{"t":"lg","v":[[0.0,0.0],[2.0,0.0],[0.0,2.0]]}]},{"n":3,"pieces":[{"t":"lg","v":[[0.0,0.0],[2.0,0.0],[0.0,2.0]]},{"t":"sm","v":[[0.0,2.0],[0.7071,1.2929],[0.7071,2.7071]]},{"t":"sq","v":[[1.4142,2.0],[0.7071,1.2929],[1.4142,0.5858],[2.1213,1.2929]]}]}],"normal":[{"n":4,"pieces":[{"t":"lg","v":[[1.4142,1.4142],[0.0,0.0],[2.8284,0.0]]},{"t":"sm","v":[[2.4142,1.4142],[1.4142,1.4142],[2.4142,0.4142]]},{"t":"pa","v":[[1.0,2.0],[0.0,1.0],[0.0,0.0],[1.0,1.0]]},{"t":"md","v":[[1.0,2.4142],[1.0,1.0],[2.4142,2.4142]]}]},{"n":4,"pieces":[{"t":"sm","v":[[0.7071,0.0],[1.4142,0.7071],[0.0,0.7071]]},{"t":"lg","v":[[2.7071,0.0],[2.7071,2.0],[0.7071,0.0]]},{"t":"sq","v":[[1.0,1.7071],[0.0,1.7071],[0.0,0.7071],[1.0,0.7071]]},{"t":"pa","v":[[2.1213,2.8284],[2.1213,1.4142],[1.4142,0.7071],[1.4142,2.1213]]}]},{"n":4,"pieces":[{"t":"md","v":[[3.4142,0.0],[3.4142,1.4142],[2.0,0.0]]},{"t":"sq","v":[[2.7071,0.7071],[3.4142,1.4142],[2.7071,2.1213],[2.0,1.4142]]},{"t":"sm","v":[[1.7071,0.7071],[2.7071,0.7071],[1.7071,1.7071]]},{"t":"lg","v":[[2.0,3.4142],[0.0,3.4142],[2.0,1.4142]]}]},{"n":5,"pieces":[{"t":"md","v":[[3.0,1.0],[2.0,2.0],[2.0,0.0]]},{"t":"sm","v":[[2.0,1.0],[2.0,2.0],[1.0,1.0]]},{"t":"lg","v":[[3.0,3.0],[1.0,3.0],[3.0,1.0]]},{"t":"sq","v":[[1.0,0.0],[2.0,0.0],[2.0,1.0],[1.0,1.0]]},{"t":"pa","v":[[0.0,3.0],[1.0,2.0],[2.0,2.0],[1.0,3.0]]}]},{"n":5,"pieces":[{"t":"md","v":[[3.0,2.0],[2.0,3.0],[2.0,1.0]]},{"t":"sm","v":[[2.0,2.0],[1.0,2.0],[2.0,1.0]]},{"t":"lg","v":[[0.0,1.0],[2.0,1.0],[0.0,3.0]]},{"t":"sq","v":[[2.0,3.0],[1.0,3.0],[1.0,2.0],[2.0,2.0]]},{"t":"pa","v":[[3.0,0.0],[2.0,1.0],[1.0,1.0],[2.0,0.0]]}]},{"n":5,"pieces":[{"t":"md","v":[[1.4142,3.1213],[1.4142,1.7071],[2.8284,3.1213]]},{"t":"lg","v":[[1.4142,1.7071],[2.8284,0.2929],[2.8284,3.1213]]},{"t":"pa","v":[[2.4142,0.7071],[1.4142,1.7071],[0.4142,1.7071],[1.4142,0.7071]]},{"t":"sm","v":[[0.7071,2.4142],[1.4142,1.7071],[1.4142,3.1213]]},{"t":"sq","v":[[0.7071,1.4142],[0.0,0.7071],[0.7071,0.0],[1.4142,0.7071]]}]}],"hard":[{"n":7,"pieces":[{"t":"sm","v":[[2.8284,1.8284],[2.8284,2.8284],[1.8284,1.8284]]},{"t":"lg","v":[[1.4142,1.4142],[2.8284,2.8284],[0.0,2.8284]]},{"t":"pa","v":[[1.1213,1.1213],[2.5355,1.1213],[3.2426,1.8284],[1.8284,1.8284]]},{"t":"sm","v":[[1.8284,0.4142],[2.5355,1.1213],[1.1213,1.1213]]},{"t":"md","v":[[1.0,3.8284],[0.0,2.8284],[2.0,2.8284]]},{"t":"sq","v":[[3.8284,2.8284],[2.8284,2.8284],[2.8284,1.8284],[3.8284,1.8284]]},{"t":"lg","v":[[1.4142,1.4142],[0.0,2.8284],[0.0,0.0]]}]},{"n":7,"pieces":[{"t":"sm","v":[[2.1213,1.0],[1.1213,1.0],[2.1213,0.0]]},{"t":"sq","v":[[2.1213,0.0],[3.1213,0.0],[3.1213,1.0],[2.1213,1.0]]},{"t":"sm","v":[[3.1213,1.0],[3.1213,2.0],[2.1213,1.0]]},{"t":"md","v":[[3.1213,2.0],[2.1213,3.0],[2.1213,1.0]]},{"t":"pa","v":[[2.1213,0.0],[0.7071,0.0],[0.0,0.7071],[1.4142,0.7071]]},{"t":"lg","v":[[2.1213,3.0],[0.1213,3.0],[2.1213,1.0]]},{"t":"lg","v":[[0.1213,1.0],[2.1213,1.0],[0.1213,3.0]]}]},{"n":7,"pieces":[{"t":"lg","v":[[0.7071,2.4142],[2.1213,1.0],[2.1213,3.8284]]},{"t":"sm","v":[[0.7071,2.4142],[1.4142,3.1213],[0.0,3.1213]]},{"t":"lg","v":[[3.5355,2.4142],[2.1213,3.8284],[2.1213,1.0]]},{"t":"sq","v":[[2.1213,1.0],[1.4142,1.7071],[0.7071,1.0],[1.4142,0.2929]]},{"t":"sm","v":[[0.7071,1.0],[0.0,0.2929],[1.4142,0.2929]]},{"t":"pa","v":[[0.0,0.2929],[0.0,1.7071],[0.7071,2.4142],[0.7071,1.0]]},{"t":"md","v":[[2.1213,1.0],[1.1213,0.0],[3.1213,0.0]]}]},{"n":7,"pieces":[{"t":"md","v":[[1.7071,3.7071],[0.7071,2.7071],[2.7071,2.7071]]},{"t":"sm","v":[[0.7071,3.7071],[0.7071,2.7071],[1.7071,3.7071]]},{"t":"sm","v":[[2.0,2.0],[2.7071,2.7071],[1.2929,2.7071]]},{"t":"pa","v":[[3.0,3.0],[2.0,2.0],[2.0,1.0],[3.0,2.0]]},{"t":"sq","v":[[2.2929,1.2929],[3.0,0.5858],[3.7071,1.2929],[3.0,2.0]]},{"t":"lg","v":[[2.0,2.0],[0.0,2.0],[2.0,0.0]]},{"t":"lg","v":[[0.0,0.0],[2.0,0.0],[0.0,2.0]]}]},{"n":7,"pieces":[{"t":"lg","v":[[0.0,2.8284],[0.0,0.8284],[2.0,2.8284]]},{"t":"sq","v":[[1.2929,2.1213],[2.0,1.4142],[2.7071,2.1213],[2.0,2.8284]]},{"t":"pa","v":[[0.0,2.8284],[1.4142,2.8284],[2.1213,3.5355],[0.7071,3.5355]]},{"t":"sm","v":[[2.4142,2.8284],[2.4142,3.8284],[1.4142,2.8284]]},{"t":"sm","v":[[1.2929,2.1213],[0.5858,1.4142],[2.0,1.4142]]},{"t":"md","v":[[2.0,1.4142],[3.0,0.4142],[3.0,2.4142]]},{"t":"lg","v":[[2.0,1.4142],[0.5858,0.0],[3.4142,0.0]]}]},{"n":7,"pieces":[{"t":"sq","v":[[2.4142,2.0],[2.4142,1.0],[3.4142,1.0],[3.4142,2.0]]},{"t":"md","v":[[2.0,2.0],[3.4142,2.0],[2.0,3.4142]]},{"t":"sm","v":[[3.4142,2.0],[4.1213,2.7071],[2.7071,2.7071]]},{"t":"pa","v":[[1.7071,0.2929],[3.1213,0.2929],[3.8284,1.0],[2.4142,1.0]]},{"t":"lg","v":[[0.4142,2.0],[0.4142,0.0],[2.4142,2.0]]},{"t":"sm","v":[[2.7071,2.7071],[3.7071,2.7071],[2.7071,3.7071]]},{"t":"lg","v":[[0.0,2.0],[2.0,2.0],[0.0,4.0]]}]}]};
+const AREA = {lg:2,md:1,sm:.5,sq:1,pa:1};
+const TYPES = {
+  lg:{color:'#ef476f', short:'おおきいさんかく', name:'おおきい<ruby>直角二等辺三角形<rt>ちょっかくにとうへんさんかくけい</rt></ruby>'},
+  md:{color:'#ffd166', short:'ちゅうくらいのさんかく', name:'ちゅうくらいの<ruby>直角二等辺三角形<rt>ちょっかくにとうへんさんかくけい</rt></ruby>'},
+  sm:{color:'#06d6a0', short:'ちいさいさんかく', name:'ちいさい<ruby>直角二等辺三角形<rt>ちょっかくにとうへんさんかくけい</rt></ruby>'},
+  sq:{color:'#118ab2', short:'せいほうけい', name:'<ruby>正方形<rt>せいほうけい</rt></ruby>'},
+  pa:{color:'#9b5de5', short:'へいこうしへんけい', name:'<ruby>平行四辺形<rt>へいこうしへんけい</rt></ruby>'}
+};
+const LEVELS = [
+  {key:'easy',  name:'やさしい',   desc:'2〜3この ピース・かげが みえる',   color:'#06d6a0', snap:0.75, sil:false},
+  {key:'normal',name:'ふつう',     desc:'4〜5この ピース・シルエット',     color:'#118ab2', snap:0.55, sil:true, silColor:'#8d99ae'},
+  {key:'hard',  name:'むずかしい', desc:'7こ ぜんぶ つかおう',             color:'#ef476f', snap:0.45, sil:true, silColor:'#3d405b'}
+];
+const FACTS = [
+  'さんかくは、3つの へんと 3つの かどが あるよ。',
+  'せいほうけいは、4つの へんの ながさが ぜんぶ おなじで、4つの かどが ちょっかくだよ。',
+  'へいこうしへんけいは、むかいあう 2つの へんが へいこう（ずっと のばしても まじわらない）だよ。',
+  'ちいさいさんかくを 2つ あわせると、せいほうけいや ちゅうくらいのさんかくが できるよ。',
+  'ちゅうくらいのさんかく 2つで、おおきいさんかくと おなじ かたちが できるよ。',
+  'さんかくの 3つの かどを あわせると、いつも 180どに なるよ。'
+];
+
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const svg=$('svg'), gBg=$('gBg'), gTarget=$('gTarget'), gLocked=$('gLocked'), gHint=$('gHint'), gLoose=$('gLoose');
+const board=$('board');
+
+// ---------- セーブ ----------
+const KEY='tangram_v1';
+let SAVE={stars:{easy:[0,0,0,0,0,0],normal:[0,0,0,0,0,0],hard:[0,0,0,0,0,0]},sound:true};
+try{
+  const raw=localStorage.getItem(KEY);
+  if(raw){ const o=JSON.parse(raw); if(o&&o.stars){ for(const k in SAVE.stars){ if(Array.isArray(o.stars[k])) SAVE.stars[k]=o.stars[k].slice(0,6).concat([0,0,0,0,0,0]).slice(0,6); } } if(o&&typeof o.sound==='boolean') SAVE.sound=o.sound; }
+}catch(e){}
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(SAVE));}catch(e){} }
+
+// ---------- 音 ----------
+let actx=null;
+function beep(freq,dur,type,vol,delay){
+  if(!SAVE.sound) return;
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==='suspended') actx.resume();
+    const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+(delay||0);
+    o.type=type||'sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||.15,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur+.03);
+  }catch(e){}
+}
+function sndSnap(){ beep(660,.12,'triangle',.16,0); beep(990,.16,'triangle',.14,.07); }
+function sndClear(){ [523,659,784,1047,1319].forEach((f,i)=>beep(f,.28,'triangle',.15,i*.11)); }
+function sndTap(){ beep(420,.06,'sine',.08,0); }
+function updateSoundBtn(){ $('btnSound').textContent=SAVE.sound?'🔊':'🔇'; }
+
+// ---------- 画面切り替え ----------
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
+}
+function starsText(n){ let s=''; for(let i=0;i<3;i++) s+= i<n?'★':'☆'; return s; }
+function thumb(pz,fill){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  pz.pieces.forEach(p=>p.v.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}));
+  const pad=.25, w=x1-x0+pad*2, h=y1-y0+pad*2;
+  let s='<svg viewBox="'+(x0-pad)+' '+(y0-pad)+' '+w+' '+h+'" preserveAspectRatio="xMidYMid meet">';
+  pz.pieces.forEach(p=>{ s+='<polygon points="'+p.v.map(q=>q.join(',')).join(' ')+'" fill="'+(fill||'#3d405b')+'" stroke="'+(fill||'#3d405b')+'" stroke-width="0.04" stroke-linejoin="round"/>'; });
+  return s+'</svg>';
+}
+function buildMenu(){
+  const box=$('levelButtons'); box.innerHTML='';
+  LEVELS.forEach(lv=>{
+    const total=SAVE.stars[lv.key].reduce((a,b)=>a+b,0);
+    const b=document.createElement('button'); b.className='lv'; b.style.background=lv.color;
+    b.innerHTML='<div class="tx"><div class="nm">'+lv.name+'</div><div class="ds">'+lv.desc+'</div></div><div class="st">★ '+total+' / 18</div>';
+    b.addEventListener('click',()=>{ sndTap(); buildStages(lv.key); showScreen('screen-stages'); });
+    box.appendChild(b);
+  });
+  // ロゴ：むずかしい1問目をカラーで
+  const pz=PUZZLES.hard[0]; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  pz.pieces.forEach(p=>p.v.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);}));
+  const sc=8/Math.max(x1-x0,y1-y0), ox=(10-(x1-x0)*sc)/2-x0*sc, oy=(10-(y1-y0)*sc)/2-y0*sc;
+  $('logo').innerHTML=pz.pieces.map(p=>'<polygon points="'+p.v.map(q=>(q[0]*sc+ox).toFixed(2)+','+(q[1]*sc+oy).toFixed(2)).join(' ')+'" fill="'+TYPES[p.t].color+'" stroke="#fff" stroke-width=".18" stroke-linejoin="round"/>').join('');
+}
+let stagesLevel='easy';
+function buildStages(key){
+  stagesLevel=key;
+  const lv=LEVELS.find(l=>l.key===key);
+  $('stagesTitle').textContent=lv.name;
+  const grid=$('stageGrid'); grid.innerHTML='';
+  PUZZLES[key].forEach((pz,i)=>{
+    const n=SAVE.stars[key][i]||0;
+    const b=document.createElement('button'); b.className='stage';
+    b.innerHTML=thumb(pz,lv.sil?lv.silColor:'#3d405b')+'<div class="no">'+(i+1)+'</div><div class="stars">'+
+      [0,1,2].map(k=>'<span class="'+(k<n?'':'off')+'">★</span>').join('')+'</div>';
+    b.addEventListener('click',()=>{ sndTap(); startLevel(key,i); });
+    grid.appendChild(b);
+  });
+}
+
+// ---------- ゲーム状態 ----------
+const S={mode:null,level:null,stage:0,puzzle:null,pieces:[],targets:[],sel:null,drag:null,hints:0,done:false,
+  W:0,H:0,scale:50,ox:0,oy:0,bbox:null,prevW:0,prevH:0,prevLand:null,hintTimer:null,doneTimer:null,tray:null};
+
+function clearLayers(){ [gBg,gTarget,gLocked,gHint,gLoose].forEach(g=>{g.innerHTML='';}); clearTimeout(S.hintTimer); clearTimeout(S.doneTimer); }
+function ptsStr(a){ return a.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+function makePiece(id,t,flipAllowed){
+  const el=document.createElementNS(NS,'polygon');
+  el.setAttribute('class','piece'); el.setAttribute('fill',TYPES[t].color);
+  const p={id:id,t:t,el:el,cx:0,cy:0,rot:Math.floor(Math.random()*8)*45,rotDraw:0,flip:(t==='pa'&&flipAllowed)?Math.random()<.5:false,locked:false,tIdx:-1,anim:0};
+  p.rotDraw=p.rot;
+  gLoose.appendChild(el);
+  el.addEventListener('pointerdown',e=>onDown(e,p));
+  el.addEventListener('pointermove',e=>onMove(e,p));
+  el.addEventListener('pointerup',e=>onUp(e,p));
+  el.addEventListener('pointercancel',e=>onUp(e,p,true));
+  return p;
+}
+
+function startLevel(key,idx){
+  const lv=LEVELS.find(l=>l.key===key);
+  S.mode='puzzle'; S.level=key; S.stage=idx; S.puzzle=PUZZLES[key][idx];
+  S.hints=0; S.drag=null; S.sel=null; S.done=false; S.prevLand=null;
+  clearLayers(); $('clear').hidden=true; $('confetti').innerHTML='';
+  let w=0,h=0;
+  S.puzzle.pieces.forEach(pc=>pc.v.forEach(q=>{w=Math.max(w,q[0]);h=Math.max(h,q[1]);}));
+  S.bbox={w:w,h:h};
+  S.targets=S.puzzle.pieces.map(pc=>{
+    const poly=document.createElementNS(NS,'polygon');
+    poly.setAttribute('class','tgt');
+    if(!lv.sil){
+      poly.setAttribute('fill',TYPES[pc.t].color); poly.setAttribute('fill-opacity','.28');
+      poly.setAttribute('stroke',TYPES[pc.t].color); poly.setAttribute('stroke-width','2'); poly.setAttribute('stroke-dasharray','6 4');
+    }else{
+      poly.setAttribute('fill',lv.silColor); poly.setAttribute('stroke',lv.silColor); poly.setAttribute('stroke-width','1.5');
+    }
+    gTarget.appendChild(poly);
+    return {t:pc.t,v:pc.v,filled:-1,poly:poly,cx:0,cy:0,pts:null};
+  });
+  S.pieces=S.puzzle.pieces.map((pc,i)=>makePiece(i,pc.t,key!=='easy'));
+  $('playTitle').textContent=lv.name+'　'+(idx+1)+' / '+PUZZLES[key].length;
+  $('toolbar').classList.remove('free');
+  showScreen('screen-play');
+  select(null);
+  requestAnimationFrame(()=>{ measure(); layout(true); updateInfo(); });
+}
+function startFree(){
+  S.mode='free'; S.level='free'; S.puzzle=null; S.targets=[]; S.hints=0; S.drag=null; S.sel=null; S.done=false; S.prevLand=null;
+  clearLayers(); $('clear').hidden=true; $('confetti').innerHTML='';
+  const ts=['lg','lg','md','sm','sm','sq','pa'];
+  S.pieces=ts.map((t,i)=>makePiece(i,t,true));
+  $('playTitle').textContent='じゆうあそび';
+  $('toolbar').classList.add('free');
+  showScreen('screen-play');
+  select(null);
+  requestAnimationFrame(()=>{ measure(); layout(true); updateInfo(); });
+}
+
+// ---------- レイアウト ----------
+function measure(){
+  const r=board.getBoundingClientRect();
+  S.W=Math.round(r.width); S.H=Math.round(r.height);
+  svg.setAttribute('viewBox','0 0 '+S.W+' '+S.H);
+}
+function pieceRadius(p){
+  let m=0; xform(p.t,p.rot,p.flip).forEach(q=>{m=Math.max(m,Math.hypot(q[0],q[1]));}); return m*S.scale;
+}
+function scatter(list){
+  const tray=S.tray, placed=[];
+  const order=list.slice().sort((a,b)=>pieceRadius(b)-pieceRadius(a));
+  order.forEach(p=>{
+    const r=pieceRadius(p); let best=null,bestScore=-1e9;
+    for(let i=0;i<700;i++){
+      const x=tray.x+r*.8+Math.random()*Math.max(1,tray.w-r*1.6);
+      const y=tray.y+r*.8+Math.random()*Math.max(1,tray.h-r*1.6);
+      let mind=1e9; placed.forEach(q=>{ mind=Math.min(mind,Math.hypot(x-q.x,y-q.y)-(r+q.r)*.8); });
+      if(mind>bestScore){bestScore=mind;best={x:x,y:y};}
+      if(mind>=0) break;
+    }
+    p.cx=best.x; p.cy=best.y; placed.push({x:best.x,y:best.y,r:r});
+  });
+}
+function render(p){ p.el.setAttribute('points',ptsStr(xform(p.t,p.rotDraw,p.flip).map(q=>[p.cx+q[0]*S.scale,p.cy+q[1]*S.scale]))); }
+
+function layout(reshuffle){
+  const W=S.W,H=S.H; if(!W||!H||!S.pieces.length) return;
+  const land=W>H*1.15; let tr=null, pr;
+  if(S.mode==='free'){ pr={x:8,y:8,w:W-16,h:H-16}; }
+  else if(land){ tr={x:0,y:0,w:W*.5,h:H}; pr={x:W*.5+4,y:8,w:W*.5-12,h:H-16}; }
+  else{ const th=Math.round(H*.42); tr={x:0,y:0,w:W,h:th}; pr={x:8,y:th+4,w:W-16,h:H-th-12}; }
+  const total=S.pieces.reduce((s,p)=>s+AREA[p.t],0);
+  let sc=Math.sqrt(.38*pr.w*pr.h/total);
+  if(S.mode==='puzzle'){ sc=Math.min(sc,(tr.w-28)/S.bbox.w,(tr.h-28)/S.bbox.h); }
+  sc=clamp(sc,26,110); S.scale=sc; S.tray=pr;
+
+  // 背景（ピースおき場）
+  gBg.innerHTML='';
+  const bg=document.createElementNS(NS,'rect');
+  bg.setAttribute('x',pr.x); bg.setAttribute('y',pr.y); bg.setAttribute('width',pr.w); bg.setAttribute('height',pr.h);
+  bg.setAttribute('rx',22); bg.setAttribute('fill','rgba(255,255,255,.55)'); bg.setAttribute('stroke','rgba(61,64,91,.12)'); bg.setAttribute('stroke-dasharray','8 6');
+  gBg.appendChild(bg);
+
+  if(S.mode==='puzzle'){
+    S.ox=tr.x+(tr.w-S.bbox.w*sc)/2; S.oy=tr.y+(tr.h-S.bbox.h*sc)/2;
+    S.targets.forEach(tg=>{
+      tg.pts=tg.v.map(q=>[S.ox+q[0]*sc,S.oy+q[1]*sc]);
+      const c=avg(tg.pts); tg.cx=c[0]; tg.cy=c[1];
+      tg.poly.setAttribute('points',ptsStr(tg.pts));
+    });
+  }
+  const loose=S.pieces.filter(p=>!p.locked);
+  if(reshuffle||S.prevLand!==land||!S.prevW){ scatter(loose); }
+  else{ loose.forEach(p=>{ p.cx=clamp(p.cx*W/S.prevW,0,W); p.cy=clamp(p.cy*H/S.prevH,0,H); }); }
+  S.pieces.forEach(p=>{ if(p.locked){ const tg=S.targets[p.tIdx]; p.cx=tg.cx; p.cy=tg.cy; } render(p); });
+  S.prevW=W; S.prevH=H; S.prevLand=land;
+}
+
+// ---------- 操作 ----------
+function svgPoint(e){ const r=svg.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+function onDown(e,p){
+  if(p.locked||S.drag||S.done) return;
+  e.preventDefault();
+  if(gLoose.lastChild!==p.el) gLoose.appendChild(p.el);
+  try{ p.el.setPointerCapture(e.pointerId); }catch(err){}
+  const pt=svgPoint(e);
+  S.drag={p:p,id:e.pointerId,dx:p.cx-pt.x,dy:p.cy-pt.y,sx:pt.x,sy:pt.y,moved:false};
+  select(p);
+}
+function onMove(e,p){
+  const d=S.drag; if(!d||d.p!==p||d.id!==e.pointerId) return;
+  const pt=svgPoint(e);
+  if(!d.moved && Math.hypot(pt.x-d.sx,pt.y-d.sy)>8){ d.moved=true; p.el.classList.add('drag'); }
+  if(d.moved){ p.cx=clamp(pt.x+d.dx,0,S.W); p.cy=clamp(pt.y+d.dy,0,S.H); render(p); }
+}
+function onUp(e,p,cancel){
+  const d=S.drag; if(!d||d.p!==p||d.id!==e.pointerId) return;
+  S.drag=null; p.el.classList.remove('drag');
+  try{ p.el.releasePointerCapture(e.pointerId); }catch(err){}
+  if(cancel) return;
+  if(!d.moved){ rotateBy(p,45); } else { trySnap(p); }
+}
+function select(p){
+  S.sel=p;
+  S.pieces.forEach(q=>q.el.classList.toggle('sel',q===p));
+  updateInfo(); updateTools();
+}
+function updateTools(){
+  const p=S.sel;
+  $('btnFlip').disabled=!(p&&p.t==='pa'&&!p.locked);
+}
+function updateInfo(){
+  const p=S.sel;
+  $('info').innerHTML=p?TYPES[p.t].name:'ピースを ひっぱって うごかそう。タップで まわるよ！';
+  if(S.mode==='puzzle'){ const left=S.targets.filter(t=>t.filled===-1).length; $('remain').textContent='のこり '+left; $('remain').style.display=''; }
+  else $('remain').style.display='none';
+}
+function rotateBy(p,d){
+  if(p.locked||S.done) return;
+  p.rot=((p.rot+d)%360+360)%360;
+  animateRot(p); sndTap();
+  trySnap(p);
+}
+function animateRot(p){
+  const from=p.rotDraw, to=p.rot, diff=((to-from+540)%360)-180, start=performance.now(), dur=130, token=++p.anim;
+  function step(now){
+    if(token!==p.anim) return;
+    const k=Math.min(1,(now-start)/dur);
+    p.rotDraw=k<1?from+diff*k:to; render(p);
+    if(k<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function flipSel(){
+  const p=S.sel;
+  if(!p){ toast('ピースを タップして えらんでね'); return; }
+  if(p.t!=='pa'){ toast('へいこうしへんけいだけ ひっくりかえせるよ'); return; }
+  if(p.locked||S.done) return;
+  p.flip=!p.flip; p.rot=(360-p.rot)%360; p.anim++; p.rotDraw=p.rot; render(p); sndTap();
+  trySnap(p);
+}
+function rotSel(d){
+  const p=S.sel;
+  if(!p){ toast('ピースを タップして えらんでね'); return; }
+  rotateBy(p,d);
+}
+function trySnap(p){
+  if(S.mode!=='puzzle'||p.locked||S.done) return false;
+  const tol=LEVELS.find(l=>l.key===S.level).snap;
+  let best=-1,bd=1e9;
+  S.targets.forEach((tg,i)=>{
+    if(tg.filled!==-1||tg.t!==p.t) return;
+    const d=Math.hypot(p.cx-tg.cx,p.cy-tg.cy)/S.scale;
+    if(d<tol && d<bd && matches(p.t,p.rot,p.flip,tg.v)){ best=i; bd=d; }
+  });
+  if(best<0) return false;
+  const tg=S.targets[best];
+  tg.filled=p.id; p.tIdx=best; p.locked=true; p.cx=tg.cx; p.cy=tg.cy; p.anim++; p.rotDraw=p.rot;
+  p.el.classList.remove('sel','glow','drag'); p.el.classList.add('locked');
+  gLocked.appendChild(p.el); render(p);
+  if(S.sel===p) S.sel=null;
+  updateInfo(); updateTools(); sndSnap();
+  if(S.targets.every(t=>t.filled!==-1)) complete();
+  return true;
+}
+
+// ---------- ヒント ----------
+function onHint(){
+  if(S.mode!=='puzzle'||S.done) return;
+  const open=S.targets.filter(t=>t.filled===-1);
+  if(!open.length) return;
+  const tg=open[Math.floor(Math.random()*open.length)];
+  S.hints++;
+  clearTimeout(S.hintTimer); gHint.innerHTML=''; S.pieces.forEach(q=>q.el.classList.remove('glow'));
+  const poly=document.createElementNS(NS,'polygon'); poly.setAttribute('class','hintpoly'); poly.setAttribute('points',ptsStr(tg.pts)); gHint.appendChild(poly);
+  const cand=S.pieces.filter(q=>!q.locked&&q.t===tg.t);
+  if(cand.length){ cand.sort((a,b)=>Math.hypot(a.cx-tg.cx,a.cy-tg.cy)-Math.hypot(b.cx-tg.cx,b.cy-tg.cy)); cand[0].el.classList.add('glow'); }
+  toast('ひかっている ピースを、ひかっている ばしょへ もっていこう！');
+  S.hintTimer=setTimeout(()=>{ gHint.innerHTML=''; S.pieces.forEach(q=>q.el.classList.remove('glow')); },3500);
+}
+
+// ---------- クリア ----------
+function complete(){
+  S.done=true;
+  const stars=S.hints===0?3:(S.hints===1?2:1);
+  const arr=SAVE.stars[S.level];
+  if(stars>(arr[S.stage]||0)){ arr[S.stage]=stars; save(); }
+  gHint.innerHTML='';
+  S.doneTimer=setTimeout(()=>{
+    sndClear();
+    const cnt={}; S.puzzle.pieces.forEach(pc=>{cnt[pc.t]=(cnt[pc.t]||0)+1;});
+    $('stars').innerHTML=[0,1,2].map(i=>'<i class="'+(i<stars?'':'off')+'" style="animation-delay:'+(.25+i*.22)+'s">★</i>').join('');
+    $('clearMsg').textContent='つかったかたち：'+Object.keys(cnt).map(t=>TYPES[t].short+'×'+cnt[t]).join('、')+(S.hints?'　ヒント '+S.hints+'かい':'　ヒントなし！');
+    $('clearFact').textContent='💡 '+FACTS[Math.floor(Math.random()*FACTS.length)];
+    const last=S.stage>=PUZZLES[S.level].length-1;
+    $('btnNext').textContent=last?'ぜんぶクリア！ステージえらびへ':'つぎのもんだい';
+    $('clear').hidden=false; confetti();
+  },700);
+}
+function confetti(){
+  const box=$('confetti'); box.innerHTML='';
+  const cols=['#ef476f','#ffd166','#06d6a0','#118ab2','#9b5de5'];
+  for(let i=0;i<50;i++){
+    const s=document.createElement('i');
+    s.style.left=(Math.random()*100)+'%'; s.style.background=cols[i%5];
+    s.style.animationDelay=(Math.random()*.9)+'s'; s.style.animationDuration=(1.8+Math.random()*1.8)+'s';
+    box.appendChild(s);
+  }
+}
+
+// ---------- その他 ----------
+let toastTimer=null;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200); }
+function resetCurrent(){ if(S.mode==='free') startFree(); else startLevel(S.level,S.stage); }
+
+$('btnL').addEventListener('click',()=>rotSel(-45));
+$('btnR').addEventListener('click',()=>rotSel(45));
+$('btnFlip').addEventListener('click',flipSel);
+$('btnHint').addEventListener('click',onHint);
+$('btnReset').addEventListener('click',resetCurrent);
+$('btnSound').addEventListener('click',()=>{ SAVE.sound=!SAVE.sound; save(); updateSoundBtn(); if(SAVE.sound) sndTap(); });
+$('playBack').addEventListener('click',()=>{
+  clearTimeout(S.doneTimer);
+  if(S.mode==='free'){ buildMenu(); showScreen('screen-menu'); }
+  else{ buildStages(S.level); showScreen('screen-stages'); }
+  S.mode=null; S.pieces=[]; S.drag=null;
+});
+$('stagesBack').addEventListener('click',()=>{ buildMenu(); showScreen('screen-menu'); });
+$('btnFree').addEventListener('click',()=>{ sndTap(); startFree(); });
+$('btnNext').addEventListener('click',()=>{
+  const last=S.stage>=PUZZLES[S.level].length-1;
+  if(last){ buildStages(S.level); showScreen('screen-stages'); S.mode=null; S.pieces=[]; }
+  else startLevel(S.level,S.stage+1);
+});
+$('btnAgain').addEventListener('click',()=>startLevel(S.level,S.stage));
+$('btnList').addEventListener('click',()=>{ buildStages(S.level); showScreen('screen-stages'); S.mode=null; S.pieces=[]; });
+
+svg.addEventListener('contextmenu',e=>e.preventDefault());
+['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+if(window.ResizeObserver){ new ResizeObserver(()=>{ if(!S.mode) return; measure(); layout(false); }).observe(board); }
+else window.addEventListener('resize',()=>{ if(!S.mode) return; measure(); layout(false); });
+
+// テスト用に最小限の内部を公開（ゲームの動作には影響しません）
+window.__tangram={S:S,findPose:findPose,render:render,trySnap:trySnap,PUZZLES:PUZZLES,rotateBy:rotateBy};
+
+updateSoundBtn(); buildMenu();
+})();
+</script>
+</body>
+</html>
